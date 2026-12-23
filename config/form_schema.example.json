@@ -1,0 +1,71 @@
+{
+  "form_title": "Product Feedback Survey (QA Example)",
+  "confirmation_text": "Your response has been recorded",
+  "next_button_text": "Next",
+  "submit_button_text": "Submit",
+  "questions": [
+    {
+      "id": "role",
+      "label": "What is your current role?",
+      "type": "short_text",
+      "required": true,
+      "description": "Short job title or occupation (2-5 words)."
+    },
+    {
+      "id": "usage_frequency",
+      "label": "How often do you use the product?",
+      "type": "radio",
+      "required": true,
+      "options": [
+        "Daily",
+        "Several times a week",
+        "Once a week",
+        "A few times a month",
+        "Rarely"
+      ]
+    },
+    {
+      "id": "features_used",
+      "label": "Which features do you use most?",
+      "type": "checkbox",
+      "required": true,
+      "options": [
+        "Dashboard",
+        "Reports & Exports",
+        "Notifications",
+        "Team Collaboration",
+        "API / Integrations"
+      ],
+      "description": "Select one or more options that fit the persona."
+    },
+    {
+      "id": "primary_platform",
+      "label": "What is your primary platform?",
+      "type": "dropdown",
+      "required": true,
+      "options": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "iOS",
+        "Android"
+      ]
+    },
+    {
+      "id": "satisfaction",
+      "label": "Overall, how satisfied are you with the product?",
+      "type": "scale",
+      "required": true,
+      "scale_min": 1,
+      "scale_max": 5,
+      "description": "Integer rating from 1 (very dissatisfied) to 5 (very satisfied)."
+    },
+    {
+      "id": "improvement_feedback",
+      "label": "What is one thing we should improve?",
+      "type": "paragraph",
+      "required": true,
+      "description": "1-3 realistic sentences reflecting the persona's tone and satisfaction rating."
+    }
+  ]
+}

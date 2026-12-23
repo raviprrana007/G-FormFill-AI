@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-FormFill AI</title>
+  <link rel="icon" type="image/jpeg" href="/static/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("fpr-theme");
+        if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Masthead -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <img src="/static/logo.jpg" alt="G-FormFill AI logo" class="brand-logo" />
+        </div>
+        <div>
+          <h1>G-FormFill AI</h1>
+          <p class="subtitle">AI Form Filler</p>
+        </div>
+      </div>
+
+      <div class="topbar-metrics">
+        <div class="metric-chip">
+          <span class="chip-label">API Key</span>
+          <span class="chip-value" id="top-env-status">Checking…</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-chip">
+          <span class="chip-label">Submitted</span>
+          <span class="chip-value mono" id="top-total-completed">0</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <span class="status-pill status-idle" id="top-run-badge">Idle</span>
+        <button type="button" class="theme-toggle" id="open-manual-btn" aria-label="Open user manual">
+          Manual
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
+          Night
+        </button>
+      </div>
+    </header>
+
+    <!-- Index / Navigation Stepper -->
+    <nav class="stepper" aria-label="Setup steps">
+      <div class="step-item active" id="nav-step-1">
+        <span class="step-dot">01</span>
+        <div>
+          <div class="step-title">Form &amp; API Key</div>
+          <div class="step-sub">Credentials &amp; schema</div>
+        </div>
+      </div>
+      <div class="step-line" id="line-1-2"></div>
+      <div class="step-item locked" id="nav-step-2">
+        <span class="step-dot">02</span>
+        <div>
+          <div class="step-title">Batch Setup</div>
+          <div class="step-sub">Count &amp; pacing</div>
+        </div>
+      </div>
+      <div class="step-line" id="line-2-3"></div>
+      <div class="step-item locked" id="nav-step-3">
+        <span class="step-dot">03</span>
+        <div>
+          <div class="step-title">Run Monitor</div>
+          <div class="step-sub">Progress &amp; ledger</div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 12-Column Swiss Workspace -->
+    <main class="workspace">
+      <!-- STEP 1 -->
+      <section class="card" id="card-step-1">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">01 // Configuration [SPEC]</span>
+            <h2>Connect Google Form &amp; Gemini API key</h2>
+          </div>
+          <div id="setup-saved-badges" class="badge-group hidden">
+            <span class="mini-badge ok">.env saved</span>
+            <span class="mini-badge ok">Schema saved</span>
+          </div>
+        </div>
+
+        <form id="setup-form" class="form-grid" novalidate>
+          <div class="field span-2">
+            <label for="form-url">Google Form Link</label>
+            <input
+              id="form-url"
+              type="url"
+              placeholder="https://forms.gle/... or https://docs.google.com/forms/d/e/.../viewform"
+              required
+              autocomplete="off"
+            />
+            <span class="hint">Paste the public responder URL (<strong>Send → Link</strong>), not the <code>/edit</code> URL.</span>
+          </div>
+
+          <div class="field span-2">
+            <label for="api-key">
+              <span>Gemini API Key</span>
+              <span class="label-note" id="api-key-saved-note"></span>
+            </label>
+            <div class="input-with-btn">
+              <input
+                id="api-key"
+                type="password"
+                placeholder="Paste GEMINI_API_KEY (written locally to .env)"
+                autocomplete="off"
+              />
+              <button type="button" class="btn-icon" id="toggle-key-btn" title="Show/hide API key">
+                Show
+              </button>
+            </div>
+            <span class="hint">Kept solely in your local <code>.env</code> file for the active session.</span>
+          </div>
+
+          <div class="field span-2">
+            <label>Schema Source</label>
+            <div class="segmented" role="radiogroup" aria-label="Schema source">
+              <button type="button" class="seg-btn active" data-mode="scan" id="mode-scan-btn">
+                Auto-scan form to JSON
+              </button>
+              <button type="button" class="seg-btn" data-mode="existing" id="mode-existing-btn">
+                Load existing schema file
+              </button>
+            </div>
+          </div>
+
+          <div class="field span-2 hidden" id="existing-schema-wrap">
+            <label for="existing-schema-select">Schema File in config/</label>
+            <select id="existing-schema-select"></select>
+            <span class="hint">Select a previously prepared JSON schema instead of re-scanning the form.</span>
+          </div>
+
+          <div class="actions span-2">
+            <button type="submit" class="btn btn-primary" id="setup-submit-btn">
+              <span class="spinner hidden" id="setup-spinner"></span>
+              <span id="setup-btn-label">Save .env &amp; Generate JSON Schema</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="setup-alert" class="alert hidden" role="alert"></div>
+
+        <!-- Active Schema Summary -->
+        <div id="schema-summary-box" class="summary-box hidden">
+          <div class="summary-head">
+            <div>
+              <div class="summary-title" id="schema-form-title">—</div>
+              <div class="summary-meta" id="schema-meta">—</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="toggle-editor-btn">
+              View / Edit JSON
+            </button>
+          </div>
+          <div id="schema-types-row" class="pill-row"></div>
+          <div id="schema-warnings" class="warning-list hidden"></div>
+
+          <div id="schema-editor-wrap" class="editor-wrap hidden">
+            <textarea id="schema-editor" spellcheck="false" rows="12"></textarea>
+            <div class="editor-actions">
+              <span class="hint" id="editor-status">Schema is validated against Pydantic before writing.</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="save-schema-btn">
+                Validate &amp; Save JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="card card-locked" id="card-step-2">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">02 // Batch Parameters</span>
+            <h2>How many responses should be generated?</h2>
+          </div>
+          <span class="mini-badge muted" id="step2-lock-badge">Complete Step 1 first</span>
+        </div>
+
+        <form id="run-form" class="form-grid" novalidate>
+          <div class="field span-2">
+            <label for="total-runs">Number of Responses</label>
+            <div class="count-row">
+              <input id="total-runs" type="number" min="1" max="500" value="5" class="count-input" required />
+              <div class="quick-pills" aria-label="Quick response counts">
+                <button type="button" class="pill-btn" data-count="1">1</button>
+                <button type="button" class="pill-btn" data-count="2">2</button>
+                <button type="button" class="pill-btn active" data-count="5">5</button>
+                <button type="button" class="pill-btn" data-count="10">10</button>
+                <button type="button" class="pill-btn" data-count="25">25</button>
+                <button type="button" class="pill-btn" data-count="50">50</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="start-index">Starting Index</label>
+            <input id="start-index" type="number" min="1" value="1" required />
+            <span class="hint">Continues automatically after the last logged success.</span>
+          </div>
+
+          <div class="field">
+            <label>Execution Mode</label>
+            <div class="segmented" role="radiogroup" aria-label="Run mode">
+              <button type="button" class="seg-btn active" data-dry="false" id="run-mode-live">Live submit</button>
+              <button type="button" class="seg-btn" data-dry="true" id="run-mode-dry">Dry run</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="min-delay">Min Delay (sec)</label>
+            <input id="min-delay" type="number" min="0" max="300" step="0.5" value="4" />
+          </div>
+
+          <div class="field">
+            <label for="max-delay">Max Delay (sec)</label>
+            <input id="max-delay" type="number" min="0" max="300" step="0.5" value="12" />
+          </div>
+
+          <div class="field">
+            <label for="model-input">Gemini Model</label>
+            <input id="model-input" type="text" value="gemini-3.5-flash-lite" />
+          </div>
+
+          <div class="field">
+            <label for="temperature-input">
+              <span>Temperature</span>
+              <span class="mono" id="temp-display">0.9</span>
+            </label>
+            <input id="temperature-input" type="range" min="0.1" max="1.6" step="0.1" value="0.9" />
+          </div>
+
+          <div class="field span-2 inline-check">
+            <label class="switch-label">
+              <input type="checkbox" id="headless-toggle" checked />
+              <span>Run Chromium headlessly (no visible browser window)</span>
+            </label>
+          </div>
+
+          <div class="actions span-2">
+            <button type="submit" class="btn btn-emerald" id="start-run-btn" disabled>
+              Start Generating Responses
+            </button>
+            <button type="button" class="btn btn-danger hidden" id="stop-run-btn">
+              Stop Batch
+            </button>
+          </div>
+        </form>
+
+        <div id="run-alert" class="alert hidden" role="alert"></div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="card card-secondary" id="card-step-3">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">03 // Live Output [LOG]</span>
+            <h2>Run Monitor</h2>
+          </div>
+          <span class="mono progress-label" id="progress-counter">0 / 0</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-bar" style="width: 0%"></div>
+        </div>
+        <div class="phase-line">
+          <span id="phase-text">Waiting to start a batch.</span>
+          <span class="mono" id="phase-percent">0%</span>
+        </div>
+
+        <div id="active-persona-card" class="persona-spotlight hidden">
+          <div class="spotlight-label">Latest Persona</div>
+          <div class="spotlight-archetype" id="spotlight-archetype">—</div>
+          <div class="spotlight-meta" id="spotlight-meta">—</div>
+        </div>
+
+        <div id="error-panel" class="error-panel hidden">
+          <div class="error-head">
+            <div>
+              <strong>Stopped on Error</strong>
+              <p id="error-detail-text"></p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="resume-btn">
+              Resume from #1
+            </button>
+          </div>
+          <img id="error-screenshot-img" class="error-shot hidden" alt="Failure screenshot" />
+        </div>
+
+        <div class="log-terminal" id="log-terminal">
+          <div class="log-empty">Live activity entries appear here once a batch starts.</div>
+        </div>
+      </section>
+
+      <!-- Ledger & Memory -->
+      <section class="card card-secondary">
+        <div class="card-header tabs-header">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="history" id="tab-history">
+              [CSV] Run Log
+            </button>
+            <button type="button" class="tab-btn" data-tab="memory" id="tab-memory">
+              [MEM] Persona Memory (Last 15)
+            </button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="refresh-history-btn">Refresh</button>
+        </div>
+
+        <div id="panel-history" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Archetype</th>
+                <th>Tone</th>
+                <th>Time (UTC)</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="6" class="empty-cell">No runs logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="panel-memory" class="memory-grid hidden">
+          <div class="empty-cell">No completed personas stored yet.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      QA testing workbench — keep synthetic responses separate from real research data. Session <code>.env</code>, scanned JSON, logs, and screenshots are cleared automatically when the server stops.
+    </footer>
+  </div>
+
+  <!-- Welcome / User Manual Gate Modal -->
+  <div
+    class="modal-backdrop hidden"
+    id="manual-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="manual-modal-title"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">00 // User Manual [GUIDE]</span>
+          <h2 id="manual-modal-title">Welcome to G-FormFill AI</h2>
+          <p class="modal-sub">Read the setup rules and confirm below to unlock the workspace.</p>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="manual-section">
+          <div class="manual-label">01 // How It Works</div>
+          <div class="manual-steps">
+            <div class="manual-step-card">
+              <span class="manual-num">01</span>
+              <div>
+                <strong>Connect &amp; Scan</strong>
+                <p>Paste your Google Form link and Gemini API key. The app writes <code>.env</code> and scans all form pages (without submitting) into a validated JSON schema.</p>
+              </div>
+            </div>
+            <div class="manual-step-card">
+              <span class="manual-num">02</span>
+              <div>
+                <strong>Configure Batch</strong>
+                <p>Pick how many responses to generate, set delay pacing, choose <em>Live submit</em> or <em>Dry run</em>, and adjust Gemini model or temperature.</p>
+              </div>
+            </div>
+            <div class="manual-step-card">
+              <span class="manual-num">03</span>
+              <div>
+                <strong>Generate &amp; Monitor</strong>
+                <p>Playwright opens an isolated context per run, fills every answer, verifies confirmation, logs CSV history, and rotates personas to avoid repeats.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual-section">
+          <div class="manual-label">02 // Required Inputs &amp; Valid Arguments</div>
+          <div class="manual-spec-grid">
+            <div class="spec-item">
+              <div class="spec-key">Google Form Link <span class="spec-req">Required</span></div>
+              <p>Must be a <strong>public responder link</strong> from <em>Send → Link</em>:</p>
+              <div class="spec-code">https://forms.gle/... &nbsp;|&nbsp; .../viewform</div>
+              <p class="spec-note">Rejected: <code>/edit</code> URLs or forms requiring Google login.</p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-key">API Key <span class="spec-req">Gemini Only</span></div>
+              <p>Enter a valid <code>GEMINI_API_KEY</code> from <strong>Google AI Studio</strong>.</p>
+              <div class="spec-code">Only Gemini API keys are supported</div>
+              <p class="spec-note">OpenAI, Claude, or other keys will fail. Saved locally in <code>.env</code> only during the active session.</p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-key">Batch Count &amp; Start Index</div>
+              <p><code>1–500</code> responses per run. Starting index auto-advances after your last logged success.</p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-key">Pacing, Mode &amp; Model</div>
+              <p>Random min/max delay (sec), <code>Live submit</code> or <code>Dry run</code>, headless toggle, model name, and temperature (<code>0.1–1.6</code>).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual-section">
+          <div class="manual-label">03 // Safety, Errors &amp; Auto-Cleanup</div>
+          <ul class="manual-list">
+            <li><strong>Strict stop-on-error:</strong> Any failure pauses immediately, saves a screenshot in <code>data/errors/run_&lt;n&gt;.png</code>, and lets you resume from that exact index.</li>
+            <li><strong>Auto-wipe on shutdown:</strong> Stopping the server (<code>Ctrl+C</code> or closing the launcher) automatically deletes <code>.env</code>, scanned schema JSON, logs, memory, and screenshots.</li>
+            <li><strong>QA scope only:</strong> Use only on forms you own or are authorized to test, and keep synthetic responses separate from real research data.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <label class="manual-check-label" for="manual-ack-checkbox">
+          <input type="checkbox" id="manual-ack-checkbox" />
+          <span>I have read the User Manual and understand the valid link, Gemini-only API key, and QA testing guidelines.</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="manual-accept-btn" disabled>
+            Enter G-FormFill AI
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Theme toggle (Daylight / Night)
+      var btn = document.getElementById("theme-toggle");
+      if (btn) {
+        function syncLabel() {
+          var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          btn.textContent = isDark ? "Day" : "Night";
+          btn.setAttribute("aria-pressed", String(isDark));
+        }
+        syncLabel();
+        btn.addEventListener("click", function () {
+          var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          if (isDark) {
+            document.documentElement.removeAttribute("data-theme");
+            try { localStorage.setItem("fpr-theme", "light"); } catch (e) {}
+          } else {
+            document.documentElement.setAttribute("data-theme", "dark");
+            try { localStorage.setItem("fpr-theme", "dark"); } catch (e) {}
+          }
+          syncLabel();
+        });
+      }
+
+      // Welcome / User Manual gate modal
+      var modal = document.getElementById("manual-modal");
+      var ackBox = document.getElementById("manual-ack-checkbox");
+      var acceptBtn = document.getElementById("manual-accept-btn");
+      var openBtn = document.getElementById("open-manual-btn");
+      var STORAGE_KEY = "gff-manual-accepted";
+
+      function openManual() {
+        if (!modal) return;
+        var accepted = false;
+        try { accepted = sessionStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
+        ackBox.checked = accepted;
+        acceptBtn.disabled = !accepted;
+        modal.classList.remove("hidden");
+        document.body.classList.add("modal-open");
+        ackBox.focus();
+      }
+
+      function closeManual() {
+        if (!modal) return;
+        modal.classList.add("hidden");
+        document.body.classList.remove("modal-open");
+      }
+
+      if (modal && ackBox && acceptBtn) {
+        ackBox.addEventListener("change", function () {
+          acceptBtn.disabled = !ackBox.checked;
+        });
+
+        acceptBtn.addEventListener("click", function () {
+          if (!ackBox.checked) return;
+          try { sessionStorage.setItem(STORAGE_KEY, "1"); } catch (e) {}
+          closeManual();
+        });
+
+        if (openBtn) {
+          openBtn.addEventListener("click", openManual);
+        }
+
+        // Show on initial load until acknowledged for this browser session
+        var alreadyAccepted = false;
+        try { alreadyAccepted = sessionStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
+        if (!alreadyAccepted) {
+          openManual();
+        }
+      }
+    })();
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Runtime outputs
+data/persona_memory.json
+data/run_log.csv
+data/app_state.json
+config/current_form.json
+data/errors/*
